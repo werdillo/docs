@@ -44,20 +44,61 @@ Mode 1: Solo          Mode 2: One level (~2-12)     Mode 3: Two levels (~15-50)
 | Mode | Shape | When to use |
 |---|---|---|
 | **1. Solo** | One agent works directly | A single box, a small fix, exploratory design, or any serial seam step (`serial A` / `serial C`) where brief-writing costs more than doing the edit. |
-| **2. One level** | Coordinator + up to `~10–12` parallel workers | One feature epoch (`08-plan.md`), one domain, or a focused batch of disjoint boxes or files. |
-| **3. Two levels** | Coordinator → zone leads → narrow workers | A large monorepo, a wide audit-and-fix sweep, or a multi-deliverable release (`~15–50` tasks) where one coordinator cannot triage and merge every leaf branch cleanly. |
+| **2. One level** | Coordinator + up to `~10–12` parallel workers | One feature epoch (`08-plan.md`), one domain, a focused batch of disjoint boxes, **or delicate high-risk work** (money, concurrency/races, migrations) that needs speed and stronger subagents without an extra relay layer. |
+| **3. Two levels** | Coordinator → `~10–12` zone leads → `~4–6` narrow workers each | Large-scale routine work across a monorepo, a wide audit-and-fix sweep, or a multi-deliverable release (`~15–50` tasks). Past `10–12` branches one coordinator cannot review every diff and resolve dozens of conflicts thoughtfully; each zone lead absorbs and merges its own `4–6` leaves. |
 
 | Role | Responsibility | Capability needed |
 |---|---|---|
 | **Coordinator** | Splits work into non-overlapping zones or waves, writes briefs, verifies returned branches, merges the integration branch, runs slow and end-to-end suites, reports to the user. | Strongest judgement — architecture, trade-offs, triage and final sign-off. |
-| **Zone lead** *(Mode 3 only)* | Owns one domain, package or deliverable: breaks its slice into narrow tasks, dispatches workers, resolves local conflicts, runs package-level checks, returns one clean branch. | Mid-tier judgement — task splitting, discarding false findings, careful merges. |
-| **Worker** *(Modes 2 & 3)* | Executes one narrow, well-bounded task inside its own isolated branch or worktree, runs targeted tests for its files, commits and returns a structured report. | Fast, inexpensive execution against an explicit brief. |
+| **Zone lead** *(Mode 3 only)* | Owns one domain, package or deliverable: breaks its slice into `~4–6` narrow tasks, dispatches leaf workers (picking a stronger or lighter model tier per task), resolves local conflicts, runs package-level checks, returns one clean branch. | Mid-tier judgement — task splitting, discarding false findings, careful merges. |
+| **Worker** *(Modes 2 & 3)* | Executes one narrow, well-bounded task inside its own isolated branch or worktree, runs targeted tests for its files, commits and returns a structured report. | Fast, inexpensive execution against an explicit brief (stepped up for delicate Mode 2 tasks, stepped down for mechanical edits). |
 
+- **Keep visibility bounded to the first tier (`≤ 10–12` active slots).** The
+  top-level orchestrator tracks only the coordinator's direct reports (workers
+  in Mode 2, zone leads in Mode 3). In Mode 3, leaf workers live inside their
+  zone lead's own session so the coordinator — and the human watching — stays
+  focused on `10–12` zone threads rather than `40` noisy leaves.
 - **Never add a third level of subagents.** A third tier adds paraphrasing and
   context loss without adding speed.
-- **Run workers through a managed orchestrator**, not detached background shell
-  jobs. The coordinator needs live state, completion wakeups and a channel to
-  answer questions or steer a worker; an unmanaged shell process hangs silently.
+- **Run orchestrated workers through a managed lifecycle**, not detached
+  background shell jobs. The coordinator needs live state, completion wakeups
+  and a channel to answer questions or steer a worker; an unmanaged shell
+  process hangs silently.
+
+## Branch and worktree layout mirrors the agent tree
+
+Give Git branches and isolated worktrees the exact same hierarchy as the active
+mode — one worktree per writing agent, named after its branch — so every
+branch's owner, parent and merge target are obvious from its name, and the whole
+run can be listed or cleaned up with one prefix (`git branch --list 'run/<run>/*'`):
+
+```text
+run/<run>/base                    coordinator integration branch
+run/<run>/<zone>/base             zone lead branch (Mode 3: leaves merge here)
+run/<run>/<zone>/<task>           worker branch
+```
+
+| Mode | Parent / integration branch | Child branches | Merge direction |
+|---|---|---|---|
+| **1. Solo** | `<kind>/<scope>` (e.g. `feat/orders-cancel`) | — | directly into `main` |
+| **2. One level** | `run/<run>/base` (e.g. `run/e1/base`) | `run/<run>/<task>` (e.g. `run/e1/orders`, `run/e1/carts`) | workers → `run/<run>/base` → `main` |
+| **3. Two levels** | `run/<run>/base` (coordinator) and `run/<run>/<zone>/base` (each zone lead) | `run/<run>/<zone>/<task>` (e.g. `run/audit-2026-11/api-ecom/refunds`) | workers → `<zone>/base` → `run/<run>/base` → `main` |
+
+- **Keep `base` as a leaf name, never a folder prefix.** Git stores branch refs
+  as files and directories, so `run/audit` and `run/audit/orders` (or
+  `fix/integration` and `fix/integration/admin`) cannot exist at the same time.
+  Ending every integration branch with `/base` eliminates ref-namespace
+  collisions while keeping the entire run under one prefix.
+- **Branches merge strictly up one level.** A worker merges only into its
+  parent's `base` branch, never straight into `main` and never into a sibling's
+  branch.
+- **Every branch is hard-bound to its file-ownership scope (`Owns`).** At
+  two-level scale (`~10 × 10`), no worker or zone lead edits `shared/` or a
+  neighbouring domain directly. If a task lacks a field in a shared contract,
+  schema or box door, the agent never patches `shared/` in its own branch
+  (which collides with every sibling branch at merge time) — it escalates the
+  missing seam up to its zone lead or the coordinator, where contracts change
+  centrally on the parent `base` branch before the execution wave starts.
 
 ## Two run shapes
 

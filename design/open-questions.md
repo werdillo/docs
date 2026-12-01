@@ -43,10 +43,14 @@ and live DOM accessibility across light and dark modes. What would settle it:
 Playwright screenshot and axe checks wired into
 [`software/principles/web/testing/`](../software/principles/web/testing/README.md).
 
-## Syncing `tokens.json` with Figma variables
+## Round-trip `tokens.json` sync with Penpot
 
 [`tokens-to-css.mjs`](../shared/scripts/tokens-to-css.mjs) compiles
-[`tokens.json`](./system/tokens.json) into a ready-to-use `theme.css` (light,
-dark and `public` density), but syncing the same W3C file into Figma variable
-collections is not automated yet. What would settle it: one real product team
-running a round-trip sync between `tokens.json` and Figma variables.
+[`tokens.json`](./system/tokens.json) into `theme.css`, and
+[`system/tooling.md`](./system/tooling.md) defines the OpenDesign + Penpot
+workflow using native W3C Design Tokens. What is not battle-tested yet is a
+zero-edit round-trip between our three-tier `tokens.json` (specifically
+`oklch()` values and `color-mix()` Tier 2 extensions) and Penpot's token-set
+import/export. What would settle it: exercising import, edit and export on one
+real product and recording any needed token-format adjustments in
+`system/tooling.md`.

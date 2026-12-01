@@ -28,7 +28,8 @@ screen from those components ([`patterns/`](../patterns/README.md)).
   stylesheet ([`tokens-to-css.mjs`](../../shared/scripts/tokens-to-css.mjs))
   declaring light on `:root`, dark under `[data-theme="dark"]` and
   `prefers-color-scheme: dark`, and touch density under
-  `[data-density="public"]`. Nothing else declares tokens.
+  `[data-density="public"]`. Nothing else declares tokens. How `tokens.json`
+  connects to **Penpot** and OpenDesign is in [`tooling.md`](./tooling.md).
 - **Automated token guard.** [`check-docs.mjs`](../../shared/scripts/check-docs.mjs)
   verifies that [`tokens.json`](./tokens.json) parses cleanly, resolves every
   alias and `var(--...)` reference, keeps identical light and dark colour slots,

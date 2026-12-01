@@ -51,7 +51,7 @@ Every product's interface is built strictly from the bottom up:
 | [`process/`](./process/README.md) | From product matrix to screens, the nine states, and interface copy. |
 | [`foundations/`](./foundations/README.md) | Measurable principles for any product — hierarchy, typography, colour, spacing, motion, accessibility. |
 | [`languages/`](./languages/README.md) | A design language per kind of product — `internal` (dense daily tools) and `public` (sites and storefronts). |
-| [`system/`](./system/README.md) | The design system — OpenDesign tokens and component specifications. |
+| [`system/`](./system/README.md) | The design system — OpenDesign tokens, Penpot tooling workflow and component specifications. |
 | [`patterns/`](./patterns/README.md) | The six canonical screen shapes (`list`, `record`, `form`, `settings`, `canvas`, `flow`) and cross-cutting surfaces. |
 | [`references/`](./references/README.md) | Bad-versus-good examples, including anti-AI-slop comparisons. |
 | [`skills/`](./skills/README.md) | Agent skills built from the folders above. |
